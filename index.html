@@ -361,9 +361,16 @@ martelo:{n:"Rosca martelo com halteres",m:["biceps"],inc:2,d:1,r:[10,12],rest:60
 pant:{n:"Panturrilha",m:["panturrilha"],inc:5,r:[12,20],rest:60,c:["Ponta dos pés na borda do apoio","Desça o calcanhar alongando bem","Suba o máximo e segure 1 segundo"]}
 };
 const DEF=[
-{id:"A",name:"Treino A",d:"Empurrar + quadríceps",on:true,ex:[["agach","legpress"],["extensora"],["supino"],["supinoInc","cruc"],["desenv"],["elevLat"],["tricCorda","tricTesta"],["abd"]].map(g=>({g,s:3}))},
-{id:"B",name:"Treino B",d:"Puxar + posterior de coxa",on:true,ex:[["stiff"],["flexora"],["puxada"],["remUni","remMaq"],["voador"],["rosca","scott"],["martelo"],["pant"]].map(g=>({g,s:3}))}
+{id:"1",name:"Treino 1",d:"Peito e bíceps + quadríceps, panturrilha e abdômen",on:true,ex:[[["supino"],3],[["supinoInc"],3],[["cruc"],2],[["legpress","agach"],3],[["extensora"],3],[["pant"],3],[["rosca"],3],[["scott"],2],[["martelo"],2],[["abd"],3]].map(([g,s])=>({g,s}))},
+{id:"2",name:"Treino 2",d:"Costas e tríceps + ombro e posterior de coxa",on:true,ex:[[["puxada"],3],[["remMaq"],3],[["remUni"],2],[["voador"],2],[["stiff"],3],[["flexora"],3],[["desenv"],3],[["elevLat"],3],[["tricCorda"],3],[["tricTesta"],2]].map(([g,s])=>({g,s}))}
 ];
+/* quem já tinha editado treinos: entra o 1 e o 2, e os antigos A e B só saem da tela Hoje */
+function migra(){
+  if(!CFG||CFG.pv===2)return;
+  CFG.plans.forEach(p=>{if(p.id==="A"||p.id==="B")p.on=false});
+  CFG.plans=[...JSON.parse(JSON.stringify(DEF)),...CFG.plans.filter(p=>p.id!=="1"&&p.id!=="2")];
+  CFG.pv=2;local();
+}
 const MUS={peito:"Peito",ombro:"Ombros",ombroPost:"Ombro posterior",costas:"Costas",biceps:"Bíceps",triceps:"Tríceps",abdomen:"Abdômen",lombar:"Lombar",gluteo:"Glúteos",quad:"Quadríceps",posterior:"Posterior de coxa",panturrilha:"Panturrilha"};
 const TIPOS=["Caminhada","Corrida","Bicicleta","Outro"];
 const LK="meu-treino-v1",LKC="meu-treino-cardio",LKP="meu-treino-cfg";
@@ -774,7 +781,7 @@ addEventListener("claude:export",e=>e.detail.setRows("#v-hist",[
 
 /* ---------- editor de treinos ---------- */
 let nfOpen=-1;
-function ensureCfg(){if(!CFG)CFG={plans:JSON.parse(JSON.stringify(DEF)),ex:{}};CFG.ex=CFG.ex||{};return CFG}
+function ensureCfg(){if(!CFG)CFG={pv:2,plans:JSON.parse(JSON.stringify(DEF)),ex:{}};CFG.ex=CFG.ex||{};return CFG}
 function libOpts(){
   const all=[...Object.keys(EX),...Object.keys(CFG?.ex||{})].map(id=>({id,n:exOf(id).n})).sort((a,b)=>a.n.localeCompare(b.n,"pt"));
   return all.map(x=>`<option value="${esc(x.id)}">${esc(x.n)}</option>`).join("");
@@ -873,6 +880,7 @@ function loadLocal(){
   try{S=JSON.parse(localStorage.getItem(LK)||"{}")||{}}catch(e){S={}}
   try{C=JSON.parse(localStorage.getItem(LKC)||"{}")||{}}catch(e){C={}}
   try{const p=JSON.parse(localStorage.getItem(LKP)||"null");CFG=p&&Array.isArray(p.plans)?p:null}catch(e){CFG=null}
+  migra();
 }
 function footTxt(){
   let b=null;try{b=+localStorage.getItem(LKB)||null}catch(e){}
@@ -891,7 +899,7 @@ $("#rsf").addEventListener("change",async e=>{
   const f=e.target.files[0];e.target.value="";if(!f)return;
   try{
     const d=JSON.parse(await f.text());if(!d||d.app!=="meu-treino")throw 0;
-    Object.assign(S,d.S||{});Object.assign(C,d.C||{});if(d.CFG&&Array.isArray(d.CFG.plans))CFG=d.CFG;
+    Object.assign(S,d.S||{});Object.assign(C,d.C||{});if(d.CFG&&Array.isArray(d.CFG.plans)){CFG=d.CFG;migra()}
     local();show(tab);flash("Backup restaurado");
   }catch(err){flash("Esse arquivo não é um backup do app")}
 });
